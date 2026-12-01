@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stargazing · Rendering study</title>
+<style>
+:root{color-scheme:dark;font:15px/1.55 system-ui,sans-serif;background:#080d15;color:#dce2e9}
+*{box-sizing:border-box}body{margin:0}main{max-width:1100px;margin:auto;padding:clamp(20px,5vw,64px)}
+.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#9babbc}
+h1{font:normal clamp(2rem,6vw,4rem)/1.08 Georgia,serif;margin:12px 0}p{max-width:64ch;color:#afbbc9}
+.stage{position:relative;aspect-ratio:16/10;overflow:hidden;background:#08101d;border:1px solid #334355;margin:24px 0 12px}
+.stage img,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+canvas[hidden],img[hidden]{display:none}
+.controls{display:flex;gap:8px;flex-wrap:wrap}button{font:inherit;color:inherit;border:1px solid #536476;background:#172233;padding:10px 16px;cursor:pointer}
+button[aria-pressed=true]{background:#dce2e9;color:#080d15}button:focus-visible{outline:2px solid #f1d3a4;outline-offset:3px}button:disabled{opacity:.45;cursor:default}
+#status{min-height:3em}footer{border-top:1px solid #334355;margin-top:28px;padding-top:12px;font-size:13px;color:#9babbc}
+</style>
+</head>
+<body><main>
+<div class="eyebrow">Cosmicsuprhero / Experimental rendering study</div>
+<h1>Stargazing, Vol. 3</h1>
+<p>A sparse night field, made for observation rather than spectacle. Compare the existing chamber artwork with an original procedural GPU study.</p>
+<div class="stage" id="stage"><img id="poster" src="../../public/assets/chambers/stargazing-vol-3/stargazing-vol-3-hero.webp" alt="Existing Stargazing chamber artwork"><canvas id="canvas" hidden aria-label="Procedural star field"></canvas></div>
+<div class="controls"><button id="baseline" aria-pressed="true">Existing artwork</button><button id="start" aria-pressed="false">Enable GPU study</button><button id="motion" aria-pressed="false" disabled>Play motion</button></div>
+<p id="status" role="status" aria-live="polite">Existing artwork. GPU rendering is opt-in.</p>
+<p id="metrics">No GPU measurements yet.</p>
+<footer>Study only. No audio, external generation, or production application changes. The original artwork remains the fallback.</footer>
+</main>
+<script type="module">
+const shader = `
+struct Params { time: f32, size: vec2f }
+@group(0) @binding(0) var<uniform> params: Params;
+fn hash(p: vec2f) -> f32 {
+  return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453);
+}
+fn field(uv: vec2f, density: f32, drift: f32) -> vec3f {
+  let p = uv * density + vec2f(drift, -drift * 0.27);
+  let cell = floor(p);
+  let h = hash(cell);
+  let center = vec2f(hash(cell + vec2f(13.2, 7.1)), hash(cell + vec2f(4.3, 81.9))) * 0.64 + vec2f(0.18);
+  let d = length(fract(p) - center);
+  let core = 1.0 - smoothstep(0.012, 0.057, d);
+  let halo = (1.0 - smoothstep(0.035, 0.145, d)) * 0.11;
+  let visible = step(0.91, h);
+  let breath = 0.82 + 0.18 * sin(params.time * 0.24 + h * 22.0);
+  let tint = mix(vec3f(0.52,0.68,0.9),vec3f(0.97,0.78,0.53),step(0.982,h));
+  return tint * (core + halo) * visible * breath;
+}
+@fragment fn fs_main(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+  let uv = (pos.xy - params.size * 0.5) / max(params.size.y,1.0);
+  let horizon = exp(-abs(uv.y + 0.16 + uv.x * 0.13) * 5.0);
+  let vignette = 1.0 - smoothstep(0.15,1.0,length(uv));
+  let base = vec3f(0.018,0.033,0.058) + vec3f(0.012,0.022,0.035)*horizon;
+  let near = field(uv, 19.0, params.time * 0.028);
+  let far = field(uv, 47.0, params.time * 0.009) * 0.42;
+  return vec4f(base * (0.58 + vignette * 0.42) + near + far, 1.0);
+}
+`;
+const canvas=document.querySelector("#canvas"),poster=document.querySelector("#poster"),start=document.querySelector("#start"),baseline=document.querySelector("#baseline"),motion=document.querySelector("#motion"),status=document.querySelector("#status"),metrics=document.querySelector("#metrics"),stage=document.querySelector("#stage");
+const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+let gpu, screen, fx, api, raf=0, running=false, active=false, initializing=false, generation=0, elapsed=0, last=0, sampleStart=0, frames=0, observer;
+function stopLoop(){cancelAnimationFrame(raf);raf=0;running=false;motion.textContent="Play motion";motion.setAttribute("aria-pressed","false");}
+function release(){generation++;stopLoop();observer?.disconnect();observer=undefined;try{gpu?.dispose()}catch{}gpu=screen=fx=undefined;active=false;initializing=false;start.disabled=false;motion.disabled=true;canvas.hidden=true;poster.hidden=false;baseline.setAttribute("aria-pressed","true");start.setAttribute("aria-pressed","false");}
+function fallback(message){release();status.textContent=message;metrics.textContent="No active GPU measurements."}
+function draw(){if(!active||!gpu||document.hidden)return;try{fx.set({params:{time:elapsed,size:[Math.max(1,canvas.width),Math.max(1,canvas.height)]}});api.frame(gpu,f=>f.pass(screen,fx));}catch(error){fallback("GPU rendering failed. Existing artwork restored. "+(error instanceof Error?error.message:""));}}
+function tick(now){if(!running||!active)return;raf=requestAnimationFrame(tick);if(document.hidden){last=0;sampleStart=0;frames=0;return;}if(!last)last=now;const dt=now-last;if(dt<32)return;elapsed+=Math.min(dt,100)/1000;last=now;draw();if(!active)return;if(!sampleStart)sampleStart=now;frames++;if(now-sampleStart>=2000){metrics.textContent="Observed frame submissions: "+(frames*1000/(now-sampleStart)).toFixed(1)+" /s (not GPU execution time). Canvas "+canvas.width+" × "+canvas.height+".";sampleStart=now;frames=0;}}
+function play(){if(!active||running||reduced.matches)return;running=true;last=0;sampleStart=0;frames=0;motion.textContent="Pause motion";motion.setAttribute("aria-pressed","true");raf=requestAnimationFrame(tick);}
+async function enable(){
+ if(active||initializing)return;
+ if(!navigator.gpu){fallback("WebGPU is unavailable in this browser. Existing artwork retained.");return;}
+ initializing=true;start.disabled=true;status.textContent="Initializing WebGPU…";const token=++generation;let instance;
+ try{
+   api=await import("vgpu");instance=await api.init();
+   if(token!==generation){instance.dispose();return;}
+   gpu=instance;canvas.hidden=false;
+   screen=api.surface(gpu,canvas,{dpr:[1,1.5]});
+   fx=api.effect(gpu,shader,{set:{params:{time:0,size:[1,1]}}});
+   elapsed=0;active=true;
+   draw();if(!active)return;
+   poster.hidden=true;baseline.setAttribute("aria-pressed","false");start.setAttribute("aria-pressed","true");motion.disabled=reduced.matches;status.textContent=reduced.matches?"GPU still. Reduced motion preference respected.":"GPU still. Choose Play motion to animate.";metrics.textContent="GPU initialized; motion is paused.";
+   observer=new ResizeObserver(()=>{if(active&&!running)draw();});observer.observe(stage);
+   if(gpu.lost && typeof gpu.lost.then==="function")gpu.lost.then(()=>{if(token===generation)fallback("GPU device lost. Existing artwork restored.");}).catch(()=>{});
+ }catch(error){if(token===generation)fallback("Unable to start GPU study. Existing artwork retained. "+(error instanceof Error?error.message:""));}
+ finally{if(token===generation){initializing=false;start.disabled=false;}}
+}
+baseline.addEventListener("click",()=>fallback("Existing artwork. GPU resources released."));
+start.addEventListener("click",enable);
+motion.addEventListener("click",()=>running?stopLoop():play());
+reduced.addEventListener("change",()=>{if(reduced.matches)stopLoop();motion.disabled=!active||reduced.matches;});
+document.addEventListener("visibilitychange",()=>{last=0;sampleStart=0;frames=0;if(!document.hidden&&active&&!running)draw();});
+addEventListener("pagehide",release);
+</script>
+</body></html>
