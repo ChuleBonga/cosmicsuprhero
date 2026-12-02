@@ -59,8 +59,8 @@ export function ScrollChoreography() {
         });
 
         gsap.from(".signal-threshold__fragments div", {
-          opacity: 0,
-          x: 26,
+          opacity: 0.55,
+          x: 18,
           stagger: 0.08,
           duration: 0.7,
           ease: "power2.out",
@@ -96,8 +96,8 @@ export function ScrollChoreography() {
         });
 
         gsap.from(".frequency-index span", {
-          opacity: 0,
-          y: 14,
+          opacity: 0.6,
+          y: 8,
           stagger: 0.045,
           duration: 0.5,
           ease: "power2.out",
@@ -107,6 +107,23 @@ export function ScrollChoreography() {
             toggleActions: "play none none reverse",
           },
         });
+
+        // Complete the closing ritual without delaying links or hiding content.
+        const returnSeal = document.querySelector(".signal-return__seal");
+        if (returnSeal) {
+          gsap.from(returnSeal.querySelectorAll("span"), {
+            scaleX: 0.35,
+            transformOrigin: "left center",
+            stagger: 0.12,
+            duration: 0.85,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: returnSeal,
+              start: "top 92%",
+              once: true,
+            },
+          });
+        }
 
         gsap.to(".frequency-chambers__field", {
           yPercent: 7,
@@ -121,7 +138,10 @@ export function ScrollChoreography() {
       });
     }
 
-    void loadChoreography();
+    // Choreography is progressive enhancement. A failed chunk must not break the archive.
+    void loadChoreography().catch(() => {
+      context?.revert();
+    });
 
     return () => {
       cancelled = true;
