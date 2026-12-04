@@ -28,8 +28,12 @@
   ],
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/"
+      "source": "/archive",
+      "destination": "/archive.html"
+    },
+    {
+      "source": "/chambers/:slug",
+      "destination": "/archive.html"
     }
   ]
 }

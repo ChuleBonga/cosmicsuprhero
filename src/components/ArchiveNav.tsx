@@ -6,18 +6,18 @@ type ArchiveNavProps = {
 };
 
 const waypoints = [
-  { label: "Entry", href: "/#entry-signal" },
-  { label: "Observatory", href: "/#observatory" },
-  { label: "Chambers", href: "/#frequency-chambers" },
-  { label: "Music", href: "/#featured-chamber" },
-  { label: "Vessel", href: "/#the-vessel" },
-  { label: "Contact", href: "/#signal-return" },
+  { label: "Entry", href: "/archive#entry-signal" },
+  { label: "Observatory", href: "/archive#observatory" },
+  { label: "Chambers", href: "/archive#frequency-chambers" },
+  { label: "Music", href: "/archive#featured-chamber" },
+  { label: "Vessel", href: "/archive#the-vessel" },
+  { label: "Contact", href: "/archive#signal-return" },
 ];
 
 export function ArchiveNav({ currentSlug }: ArchiveNavProps) {
   return (
     <nav className="archive-nav" aria-label="Sacred observatory navigation">
-      <a className="archive-nav__mark" href="/" aria-label="Return to Cosmicsuprhero observatory entry">
+      <a className="archive-nav__mark" href="/" aria-label="Return to the Arcturian Awakening release">
         <Radio size={17} aria-hidden="true" />
         <span>Cosmicsuprhero</span>
       </a>

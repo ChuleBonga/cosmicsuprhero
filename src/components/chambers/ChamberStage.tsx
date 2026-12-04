@@ -54,7 +54,7 @@ export function ChamberStage({ release, world }: ChamberStageProps) {
             <Radio size={18} aria-hidden="true" />
             Begin Transmission
           </a>
-          <a className="button-secondary" href="/#frequency-chambers">
+          <a className="button-secondary" href="/archive#frequency-chambers">
             <ArrowLeft size={18} aria-hidden="true" />
             Return to Index
           </a>

@@ -97,10 +97,10 @@ function ChamberNotFound() {
             known chamber.
           </p>
           <div className="chamber-world__actions">
-            <a className="button-primary" href="/#frequency-chambers">
+            <a className="button-primary" href="/archive#frequency-chambers">
               Return to Frequency Index
             </a>
-            <a className="button-secondary" href="/">
+            <a className="button-secondary" href="/archive">
               Return to Observatory
             </a>
           </div>

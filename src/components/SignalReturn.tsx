@@ -32,7 +32,7 @@ export function SignalReturn() {
             <div className="signal-return__deep-link-card" role="note">
               <span>Signal Return detected</span>
               <p>If this is your first stop, begin at the Entry Signal and let the archive open in sequence.</p>
-              <a href="#entry-signal">
+              <a href="/archive#entry-signal">
                 <ArrowUp size={14} aria-hidden="true" />
                 Start at Entry
               </a>
@@ -45,7 +45,7 @@ export function SignalReturn() {
           <p className="mt-5 max-w-lg text-base leading-7 text-stone-300 md:mt-6 md:text-lg md:leading-8">
             Follow the signal, book the artist, open a platform, or return to the first transmission.
           </p>
-          <a className="mt-6 inline-flex items-center gap-2 text-sm uppercase tracking-[0.22em] text-archive-amber hover:text-stone-100 md:mt-8" href="#entry-signal">
+          <a className="mt-6 inline-flex items-center gap-2 text-sm uppercase tracking-[0.22em] text-archive-amber hover:text-stone-100 md:mt-8" href="/archive#entry-signal">
             <ArrowUp size={16} aria-hidden="true" />
             Return to Entry Signal
           </a>

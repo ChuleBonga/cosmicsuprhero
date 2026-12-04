@@ -5,6 +5,10 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://cosmicsuprhero.vercel.app/archive</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://cosmicsuprhero.vercel.app/chambers/celestial-multiverse</loc>
     <priority>0.8</priority>
   </url>
